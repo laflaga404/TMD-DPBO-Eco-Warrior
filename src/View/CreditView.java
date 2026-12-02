@@ -16,7 +16,7 @@ public class CreditView extends JPanel {
     private JButton back;
 
 
-    // Constructor CreditView
+    // Constructor CreditViews
     public CreditView() {
 
         // Menggunakan BorderLayout untuk menyusun judul, isi, dan tombol
