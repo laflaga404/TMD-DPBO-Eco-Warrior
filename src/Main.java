@@ -1,45 +1,50 @@
+/*
+ * Saya Nabil Azka Saputra sebagai manusia yang berTuhan, saya mengerjakan evaluasi
+ * Tugas Masa Depan dalam mata kuliah Desain dan Pemrograman Berorientasi
+ * Objek untuk keberkahanNya maka saya tidak melakukan kecurangan seperti
+ * yang telah dispesifikasikan. Aamiin.
+ */
 
 package Main;
 
-import View.MainMenuView;
-import Presenter.MainMenuPresenter;
 import Model.AchievementModel;
+import Presenter.MainMenuPresenter;
+import View.MainMenuView;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
 
 public class Main {
 
+
     public static void main(String[] args) {
 
-        // Menjalankan GUI Swing pada Event Dispatch Thread
+        // Menjalankan GUI Swing pada Event Dispatch Thread agar tampilan aman dan responsif
         SwingUtilities.invokeLater(() -> {
 
-            // 1. Membuat objek View
+            // Membuat objek View (tampilan menu utama)
             MainMenuView view = new MainMenuView();
 
-            // 2. Membuat objek Model
+            // Membuat objek Model (pengelola data database tachievement)
             AchievementModel achievementModel = new AchievementModel();
 
-            // 3. Membuat Presenter dan menghubungkannya dengan View dan Model
-            // Constructor Presenter akan langsung memuat leaderboard.
-            MainMenuPresenter presenter = new MainMenuPresenter(
-                    view,
-                    achievementModel
-            );
+            // Membuat objek Presenter untuk menghubungkan View dan Model
+            // (Leaderboard akan langsung dimuat di dalam constructor Presenter)
+            new MainMenuPresenter(view, achievementModel);
 
-            // 4. Membuat JFrame sebagai jendela utama aplikasi
+            // Membuat JFrame sebagai jendela utama aplikasi desktop
             JFrame frame = new JFrame("Eco Warrior");
 
-            // Memasang JPanel dari MainMenuView ke dalam JFrame
+            // Memasang panel tampilan dari MainMenuView ke dalam JFrame
             frame.setContentPane(view.getTampilan());
 
-            // Mengatur perilaku dan ukuran jendela
+            // Mengatur perilaku penutupan, ukuran, dan posisi jendela di tengah layar
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setSize(1024, 600);
             frame.setLocationRelativeTo(null);
             frame.setResizable(false);
 
-            // Menampilkan aplikasi
+            // Menampilkan jendela aplikasi ke layar
             frame.setVisible(true);
         });
     }

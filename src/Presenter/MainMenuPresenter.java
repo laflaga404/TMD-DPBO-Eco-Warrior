@@ -3,7 +3,8 @@ package Presenter;
 
 import Model.AchievementModel;
 import View.MainMenuView;
-
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import javax.swing.table.DefaultTableModel;
 import java.sql.SQLException;
 
@@ -47,6 +48,16 @@ public class MainMenuPresenter {
             // Menutup aplikasi hanya jika pengguna memilih Yes
             if (view.confirmExit()) {
                 System.exit(0);
+            }
+        });
+
+        // Tombol SPACE pada layar game mengembalikan ke menu utama
+        view.getGameView().addGameKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_SPACE) {
+                    view.showMainMenu();
+                }
             }
         });
     }
@@ -105,7 +116,10 @@ public class MainMenuPresenter {
             // Memuat ulang leaderboard agar data terbaru tampil
             loadLeaderboard();
 
+
             // TODO: memulai permainan setelah game selesai dibuat
+// Menampilkan layar permainan
+            view.showGame();
 
         } catch (SQLException e) {
 

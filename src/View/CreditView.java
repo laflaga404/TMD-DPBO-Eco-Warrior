@@ -97,8 +97,11 @@ laflaga - 2507096
 
 Assets & Resources:
 Background Menu : edermunizz - itch.io
-Link   : [TODO: isi link halaman itch.io]
-Lisensi: [TODO: isi lisensi sesuai halaman asset]
+Grass Background: srblackrave - itch.io
+Burned (dirt, actually) Background: mando37 - itch.io
+Firefighter: anemoncreativ - itch.io 
+The fire guy one : pinogames - itch.io
+Bunker: dogobongocat - itch.io
 
 Special Thanks:
 Bu Rosa Ariani Sukamto as My Lecturer

@@ -33,6 +33,8 @@ public class MainMenuView {
     // Tampilan credits yang menggantikan menu saat tombol Credit diklik
     private CreditView creditView;
 
+    // Tampilan permainan yang menggantikan menu saat tombol Play diklik
+    private GameView gameView;
 
     // Constructor MainMenuView
     public MainMenuView() {
@@ -44,6 +46,9 @@ public class MainMenuView {
 
         // Membuat tampilan credits (belum ditampilkan)
         creditView = new CreditView();
+
+        // Membuat tampilan permainan (belum ditampilkan)
+        gameView = new GameView();
 
         // Membuat panel utama transparan agar background terlihat
         tampilan.setOpaque(false);
@@ -157,16 +162,36 @@ public class MainMenuView {
         backgroundPanel.repaint();
     }
 
-    // Menampilkan kembali menu utama menggantikan Credits
+    // Mengambil panel tampilan game
+    public GameView getGameView() {
+        return gameView;
+    }
+
+    // Menampilkan halaman permainan menggantikan menu utama
+    public void showGame() {
+
+        // Melepas tampilan menu dan memasang tampilan game
+        backgroundPanel.remove(tampilan);
+        backgroundPanel.add(gameView, BorderLayout.CENTER);
+
+        // Menyegarkan tampilan
+        backgroundPanel.revalidate();
+        backgroundPanel.repaint();
+
+        // Meminta fokus keyboard agar tombol SPACE langsung terdeteksi
+        gameView.requestFocusInWindow();
+    }
+
+    // Menampilkan kembali menu utama (dari Credits maupun dari Game)
     public void showMainMenu() {
 
-        // Melepas tampilan credits dan memasang kembali tampilan menu
+        // Melepas tampilan credits dan game, lalu memasang kembali menu
         backgroundPanel.remove(creditView);
+        backgroundPanel.remove(gameView);
         backgroundPanel.add(tampilan, BorderLayout.CENTER);
 
         // Menyegarkan tampilan agar perubahan langsung terlihat
         backgroundPanel.revalidate();
         backgroundPanel.repaint();
     }
-
 }
