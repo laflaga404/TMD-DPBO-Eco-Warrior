@@ -4,7 +4,8 @@ package View;
 import Model.BunkerModel;
 import Model.GridModel;
 import Model.TileModel;
-
+import Model.TreeModel;
+import Model.FireEffectModel;
 import javax.imageio.ImageIO;
 import javax.swing.JPanel;
 import java.awt.Color;
@@ -31,6 +32,14 @@ public class GameView extends JPanel {
     // Asset bunker
     private BufferedImage ecoBunkerImage;
     private BufferedImage destroyerBunkerImage;
+
+    // Asset pohon dan animasi api
+    private BufferedImage treeImage;
+    private BufferedImage[] fireFrames;
+
+    // Model pohon dan efek api
+    private TreeModel treeModel;
+    private FireEffectModel fireEffectModel;
 
     // Model bunker
     private BunkerModel ecoBunker;
@@ -71,6 +80,15 @@ public class GameView extends JPanel {
         this.backgroundImage = loadImage(imagePath);
         this.ecoBunkerImage = loadImage("/assets/EcoBunker.png");
         this.destroyerBunkerImage = loadImage("/assets/DestroyerBunker.png");
+
+        // Memuat asset pohon
+        this.treeImage = loadImage("/assets/Tree.png");
+
+// Memuat asset pohon
+        this.treeImage = loadImage("/assets/Tree.png");
+
+// Memuat 8 frame animasi api
+        this.fireFrames = loadFireFrames();
     }
 
 
@@ -80,7 +98,17 @@ public class GameView extends JPanel {
         repaint();
     }
 
+    // Menerima model pohon dari Presenter
+    public void setTreeModel(TreeModel treeModel) {
+        this.treeModel = treeModel;
+        repaint();
+    }
 
+    // Menerima model efek api dari Presenter
+    public void setFireEffectModel(FireEffectModel fireEffectModel) {
+        this.fireEffectModel = fireEffectModel;
+        repaint();
+    }
     // Menggambar seluruh tampilan game
     @Override
     protected void paintComponent(Graphics g) {
@@ -92,6 +120,12 @@ public class GameView extends JPanel {
         g2.setRenderingHint(
                 RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR
+        );
+
+        g2.drawString(
+                "F: Tes Api | X: Konsumsi Pohon | SPACE: Kembali ke Menu",
+                16,
+                getHeight() - 12
         );
 
         // Background
@@ -106,11 +140,17 @@ public class GameView extends JPanel {
             );
         }
 
-        // Grid
+// Grid
         drawGrid(g2);
 
-        // Bunker
+// Bunker
         drawBunkers(g2);
+
+// Pohon dan animasi api
+        drawTreeAndFire(g2);
+
+// HUD
+        drawHud(g2);
 
         // HUD
         drawHud(g2);
@@ -269,6 +309,20 @@ public class GameView extends JPanel {
         }
     }
 
+    // Memuat 8 gambar api secara terpisah
+    private BufferedImage[] loadFireFrames() {
+
+        BufferedImage[] frames = new BufferedImage[8];
+
+        for (int i = 0; i < frames.length; i++) {
+
+            frames[i] = loadImage(
+                    "/assets/fire" + (i + 1) + ".png"
+            );
+        }
+
+        return frames;
+    }
 
     // Memuat gambar dari folder resources
     private BufferedImage loadImage(String imagePath) {
@@ -304,5 +358,91 @@ public class GameView extends JPanel {
     // Memasang listener keyboard
     public void addGameKeyListener(KeyListener listener) {
         addKeyListener(listener);
+    }
+
+
+    // Menggambar pohon dan animasi api
+    private void drawTreeAndFire(Graphics2D g2) {
+
+        if (gridModel == null ||
+                treeModel == null ||
+                treeImage == null ||
+                treeModel.isBurned()) {
+            return;
+        }
+
+        double tileWidth =
+                (double) getWidth() / gridModel.getCols();
+
+        double tileHeight =
+                (double) getHeight() / gridModel.getRows();
+
+        int row = treeModel.getRow();
+        int col = treeModel.getCol();
+
+        // Validasi posisi pohon
+        if (row < 0 || row >= gridModel.getRows() ||
+                col < 0 || col >= gridModel.getCols()) {
+            return;
+        }
+
+        // Titik tengah tile sebagai titik penempatan pohon
+        int centerX = (int) ((col + 0.5) * tileWidth);
+        int baseY = (int) ((row + 1) * tileHeight);
+
+        // Ukuran pohon: lebar 2 tile, tinggi mengikuti rasio gambar
+        int treeWidth = (int) (tileWidth * 2);
+        int treeHeight = (int) (
+                treeWidth *
+                        ((double) treeImage.getHeight() / treeImage.getWidth())
+        );
+
+        int treeX = centerX - treeWidth / 2;
+        int treeY = baseY - treeHeight;
+
+        // Layer pertama: pohon
+        g2.drawImage(
+                treeImage,
+                treeX,
+                treeY,
+                treeWidth,
+                treeHeight,
+                this
+        );
+
+        // Layer kedua: api
+        if (treeModel.isBurning() &&
+                fireEffectModel != null &&
+                fireEffectModel.isActive() &&
+                fireFrames != null &&
+                fireFrames.length > 0) {
+
+            int frameIndex =
+                    fireEffectModel.getCurrentFrame() % fireFrames.length;
+
+            BufferedImage currentFire = fireFrames[frameIndex];
+
+            // Ukuran api mengikuti rasio frame
+            int fireHeight = (int) (treeHeight * 0.55);
+
+            int fireWidth = (int) (
+                    fireHeight *
+                            ((double) currentFire.getWidth() / currentFire.getHeight())
+            );
+
+            int fireX = centerX - fireWidth / 2;
+
+            // Api berada di bagian tengah-bawah pohon
+            int fireY = baseY - (int) (treeHeight * 0.67);
+
+            g2.drawImage(
+                    currentFire,
+                    fireX,
+                    fireY,
+                    fireWidth,
+                    fireHeight,
+                    this
+            );
+        }
     }
 }

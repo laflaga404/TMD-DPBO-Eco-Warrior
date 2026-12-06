@@ -10,18 +10,23 @@ import java.sql.SQLException;
 
 public class MainMenuPresenter {
 
-    // Menyimpan referensi ke View dan Model
+     // Menyimpan referensi ke View dan Model
     private final MainMenuView view;
     private final AchievementModel achievementModel;
-
+    // Menghubungkan gamepresenter dan mainmenu
+    private final GamePresenter gamePresenter;
     // Constructor menerima View dan Model dari Main
     public MainMenuPresenter(
             MainMenuView view,
             AchievementModel achievementModel
     ) {
 
+        //inisialisasi
         this.view = view;
         this.achievementModel = achievementModel;
+
+        //mengatur logic permainan
+        this.gamePresenter = new GamePresenter(view.getGameView());
 
         // Memasang aksi untuk tombol-tombol menu
         initListeners();
@@ -51,11 +56,16 @@ public class MainMenuPresenter {
             }
         });
 
-        // Tombol SPACE pada layar game mengembalikan ke menu utama
+// Tombol SPACE menghentikan game dan kembali ke menu
         view.getGameView().addGameKeyListener(new KeyAdapter() {
+
             @Override
             public void keyPressed(KeyEvent e) {
+
                 if (e.getKeyCode() == KeyEvent.VK_SPACE) {
+
+                    gamePresenter.stopGame();
+
                     view.showMainMenu();
                 }
             }
@@ -120,6 +130,9 @@ public class MainMenuPresenter {
             // TODO: memulai permainan setelah game selesai dibuat
 // Menampilkan layar permainan
             view.showGame();
+
+// Memulai atau mereset kondisi permainan
+            gamePresenter.startGame();
 
         } catch (SQLException e) {
 
