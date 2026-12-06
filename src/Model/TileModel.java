@@ -9,14 +9,18 @@ public class TileModel {
         BURNED
     }
 
-    // Durasi pembakaran rumput: 12 detik
-    public static final long BURN_DURATION_NANOS = 12_000_000_000L;
+    // Durasi pembakaran rumput (diatur di GameConfig)
+    public static final long BURN_DURATION_NANOS =
+            (long) (GameConfigModel.TILE_BURN_SECONDS * 1_000_000_000L);
 
     private int row;
     private int col;
 
     private Status status;
     private long burnStartedAtNanos;
+
+    // Tile yang dilindungi (area bunker) tidak boleh terbakar sama sekali
+    private boolean protectedTile;
 
     // Constructor kosong
     public TileModel() {
@@ -29,6 +33,15 @@ public class TileModel {
         this.col = col;
         this.status = Status.NORMAL;
         this.burnStartedAtNanos = 0L;
+        this.protectedTile = false;
+    }
+
+    public boolean isProtectedTile() {
+        return protectedTile;
+    }
+
+    public void setProtectedTile(boolean protectedTile) {
+        this.protectedTile = protectedTile;
     }
 
     public int getRow() {
@@ -65,7 +78,7 @@ public class TileModel {
 
     // Memulai pembakaran tile
     public boolean ignite() {
-        if (!isNormal()) {
+        if (protectedTile || !isNormal()) {
             return false;
         }
 
@@ -100,6 +113,10 @@ public class TileModel {
 
     // Mengubah tile menjadi gosong
     public void markBurned() {
+        if (protectedTile) {
+            return;
+        }
+
         status = Status.BURNED;
         burnStartedAtNanos = 0L;
     }

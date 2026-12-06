@@ -9,8 +9,9 @@ public class TreeModel {
         BURNED
     }
 
-    // Durasi pembakaran pohon: 7 detik
-    public static final long BURN_DURATION_NANOS = 7_000_000_000L;
+    // Durasi pembakaran pohon (diatur di GameConfig)
+    public static final long BURN_DURATION_NANOS =
+            (long) (GameConfigModel.TREE_BURN_SECONDS * 1_000_000_000L);
 
     private int row;
     private int col;

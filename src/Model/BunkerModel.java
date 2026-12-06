@@ -63,4 +63,10 @@ public class BunkerModel {
     public void setType(String type) {
         this.type = type;
     }
+
+    // Mengecek apakah sebuah kotak grid berada di dalam area bunker
+    public boolean contains(int tileRow, int tileCol) {
+        return tileRow >= row && tileRow < row + sizeInTiles
+                && tileCol >= col && tileCol < col + sizeInTiles;
+    }
 }

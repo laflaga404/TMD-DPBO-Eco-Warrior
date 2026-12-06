@@ -2,6 +2,8 @@
 package View;
 
 import Model.BunkerModel;
+import Model.DestroyerModel;
+import Model.GameConfigModel;
 import Model.GridModel;
 import Model.TileModel;
 import Model.TreeModel;
@@ -22,11 +24,10 @@ import java.io.IOException;
 import java.net.URL;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class GameView extends JPanel {
-
-    private static final int BUNKER_SIZE_IN_TILES = 2;
 
     // Background
     private BufferedImage backgroundImage;
@@ -49,6 +50,12 @@ public class GameView extends JPanel {
     private List<TreeModel> trees = new ArrayList<>();
     private FireEffectModel fireEffectModel;
 
+    // Destroyer: list ini dipakai bersama Presenter (isinya terus berubah)
+    private List<DestroyerModel> destroyers = new ArrayList<>();
+
+    // Sprite destroyer per arah: [arah][frame]
+    private BufferedImage[][] destroyerFrames;
+
     // Constructor kosong
     public GameView() {
         this("/assets/MapBackground.png");
@@ -61,22 +68,6 @@ public class GameView extends JPanel {
         setBackground(new Color(27, 67, 50));
 
         gridModel = new GridModel();
-
-        // Eco Warrior: kanan bawah
-        ecoBunker = new BunkerModel(
-                GridModel.ROWS - BUNKER_SIZE_IN_TILES,
-                GridModel.COLS - BUNKER_SIZE_IN_TILES,
-                BUNKER_SIZE_IN_TILES,
-                "ECO_WARRIOR"
-        );
-
-        // Destroyer: kiri atas
-        destroyerBunker = new BunkerModel(
-                0,
-                0,
-                BUNKER_SIZE_IN_TILES,
-                "DESTROYER"
-        );
 
         // Memuat background
         backgroundImage = loadImage(imagePath);
@@ -97,6 +88,26 @@ public class GameView extends JPanel {
 
         // Memuat delapan frame api
         fireFrames = loadFireFrames();
+
+        // Memuat sprite destroyer (Back, Front, Left, Right)
+        destroyerFrames = loadDestroyerFrames();
+    }
+
+    // Menerima bunker (dibuat oleh Presenter karena Presenter perlu
+    // mengetahui area bunker untuk melindunginya dari api)
+    public void setBunkers(
+            BunkerModel ecoBunker,
+            BunkerModel destroyerBunker
+    ) {
+        this.ecoBunker = ecoBunker;
+        this.destroyerBunker = destroyerBunker;
+        repaint();
+    }
+
+    // Menerima daftar destroyer (tanpa disalin, agar selalu mutakhir)
+    public void setDestroyers(List<DestroyerModel> destroyers) {
+        this.destroyers = destroyers;
+        repaint();
     }
 
     // Menerima GridModel
@@ -153,8 +164,10 @@ public class GameView extends JPanel {
         // 4. Bunker
         drawBunkers(g2);
 
-        // 5. Pohon dan api pada pohon
-        drawTreesAndFires(g2);
+        // 5. Pohon, api pohon, dan destroyer.
+        // Digambar berurutan dari yang paling atas ke paling bawah di layar
+        // supaya destroyer yang berada di belakang pohon tertutup tajuknya.
+        drawTreesAndDestroyers(g2);
 
         // 6. HUD
         drawHud(g2);
@@ -426,12 +439,22 @@ public class GameView extends JPanel {
         }
     }
 
-    // Menggambar semua pohon dan api yang berada di atas pohon
-    private void drawTreesAndFires(Graphics2D g2) {
+    // Satu benda yang akan digambar beserta posisi "kaki"-nya di layar
+    private static class DrawItem {
 
-        if (gridModel == null ||
-                treeImage == null ||
-                trees == null) {
+        final double baseY;
+        final Runnable action;
+
+        DrawItem(double baseY, Runnable action) {
+            this.baseY = baseY;
+            this.action = action;
+        }
+    }
+
+    // Menggambar semua pohon (beserta api) dan destroyer
+    private void drawTreesAndDestroyers(Graphics2D g2) {
+
+        if (gridModel == null) {
             return;
         }
 
@@ -441,75 +464,186 @@ public class GameView extends JPanel {
         double tileHeight =
                 (double) getHeight() / gridModel.getRows();
 
-        for (TreeModel tree : trees) {
+        // Skala dari satuan logis Model ke piksel layar
+        double scaleX = getWidth()
+                / (double) (gridModel.getCols() * GameConfigModel.TILE_SIZE);
 
-            // Pohon yang telah habis terbakar tidak digambar
-            if (tree == null || tree.isBurned()) {
-                continue;
-            }
+        double scaleY = getHeight()
+                / (double) (gridModel.getRows() * GameConfigModel.TILE_SIZE);
 
-            int row = tree.getRow();
-            int col = tree.getCol();
+        List<DrawItem> items = new ArrayList<>();
 
-            if (row < 0 || row >= gridModel.getRows() ||
-                    col < 0 || col >= gridModel.getCols()) {
-                continue;
-            }
+        if (treeImage != null && trees != null) {
 
-            // Posisi dasar pohon pada tile
-            int centerX =
-                    (int) ((col + 0.5) * tileWidth);
+            for (TreeModel tree : trees) {
 
-            int baseY =
-                    (int) ((row + 1) * tileHeight);
-
-            // Lebar pohon: dua tile
-            int treeWidth = (int) (tileWidth * 2);
-
-            int treeHeight = (int) (
-                    treeWidth *
-                            ((double) treeImage.getHeight()
-                                    / treeImage.getWidth())
-            );
-
-            int treeX = centerX - treeWidth / 2;
-            int treeY = baseY - treeHeight;
-
-            // Gambar pohon
-            g2.drawImage(
-                    treeImage,
-                    treeX,
-                    treeY,
-                    treeWidth,
-                    treeHeight,
-                    this
-            );
-
-            // Api hanya muncul jika pohon sedang terbakar
-            if (tree.isBurning() &&
-                    fireEffectModel != null &&
-                    fireEffectModel.isActive()) {
-
-                BufferedImage fire = getCurrentFireFrame();
-
-                if (fire != null) {
-
-                    int fireHeight =
-                            (int) (treeHeight * 0.55);
-
-                    int fireCenterY =
-                            baseY - (int) (treeHeight * 0.395);
-
-                    drawFireSprite(
-                            g2,
-                            fire,
-                            centerX,
-                            fireCenterY,
-                            fireHeight
-                    );
+                // Pohon yang telah habis terbakar tidak digambar
+                if (tree == null || tree.isBurned()) {
+                    continue;
                 }
+
+                if (tree.getRow() < 0 || tree.getRow() >= gridModel.getRows() ||
+                        tree.getCol() < 0 || tree.getCol() >= gridModel.getCols()) {
+                    continue;
+                }
+
+                double baseY = (tree.getRow() + 1) * tileHeight;
+
+                items.add(new DrawItem(
+                        baseY,
+                        () -> drawTree(g2, tree, tileWidth, tileHeight)
+                ));
             }
         }
+
+        if (destroyers != null) {
+
+            for (DestroyerModel destroyer : destroyers) {
+
+                double baseY =
+                        (destroyer.getY() + destroyer.getHeight()) * scaleY;
+
+                items.add(new DrawItem(
+                        baseY,
+                        () -> drawDestroyer(g2, destroyer, scaleX, scaleY)
+                ));
+            }
+        }
+
+        // Sort stabil: jika sama tinggi, urutan masuk dipertahankan
+        // (pohon dulu, lalu destroyer di depannya)
+        items.sort(Comparator.comparingDouble(item -> item.baseY));
+
+        for (DrawItem item : items) {
+            item.action.run();
+        }
+    }
+
+    // Menggambar satu pohon dan api di atasnya jika sedang terbakar
+    private void drawTree(
+            Graphics2D g2,
+            TreeModel tree,
+            double tileWidth,
+            double tileHeight
+    ) {
+
+        int row = tree.getRow();
+        int col = tree.getCol();
+
+        // Posisi dasar pohon pada tile
+        int centerX =
+                (int) ((col + 0.5) * tileWidth);
+
+        int baseY =
+                (int) ((row + 1) * tileHeight);
+
+        // Lebar pohon: dua tile
+        int treeWidth = (int) (tileWidth * 2);
+
+        int treeHeight = (int) (
+                treeWidth *
+                        ((double) treeImage.getHeight()
+                                / treeImage.getWidth())
+        );
+
+        int treeX = centerX - treeWidth / 2;
+        int treeY = baseY - treeHeight;
+
+        // Gambar pohon
+        g2.drawImage(
+                treeImage,
+                treeX,
+                treeY,
+                treeWidth,
+                treeHeight,
+                this
+        );
+
+        // Api hanya muncul jika pohon sedang terbakar
+        if (tree.isBurning() &&
+                fireEffectModel != null &&
+                fireEffectModel.isActive()) {
+
+            BufferedImage fire = getCurrentFireFrame();
+
+            if (fire != null) {
+
+                int fireHeight =
+                        (int) (treeHeight * 0.55);
+
+                int fireCenterY =
+                        baseY - (int) (treeHeight * 0.395);
+
+                drawFireSprite(
+                        g2,
+                        fire,
+                        centerX,
+                        fireCenterY,
+                        fireHeight
+                );
+            }
+        }
+    }
+
+    // Menggambar satu destroyer sesuai arah hadap dan frame jalannya
+    private void drawDestroyer(
+            Graphics2D g2,
+            DestroyerModel destroyer,
+            double scaleX,
+            double scaleY
+    ) {
+
+        // Titik tengah-bawah ("kaki") destroyer di layar
+        int footX = (int) (destroyer.getCenterX() * scaleX);
+
+        int footY = (int) (
+                (destroyer.getY() + destroyer.getHeight()) * scaleY
+        );
+
+        BufferedImage[] frames =
+                destroyerFrames[destroyer.getDirection().ordinal()];
+
+        // Cadangan jika sprite belum ada: lingkaran merah supaya tetap terlihat
+        if (frames == null || frames.length == 0) {
+
+            int size = (int) (destroyer.getWidth() * scaleX * 0.6);
+
+            g2.setColor(new Color(200, 30, 30));
+            g2.fillOval(footX - size / 2, footY - size, size, size);
+
+            g2.setColor(Color.BLACK);
+            g2.drawOval(footX - size / 2, footY - size, size, size);
+
+            return;
+        }
+
+        // Berdiri diam memakai frame pertama, berjalan memakai frame bergantian
+        int frameIndex = destroyer.isWalking()
+                ? destroyer.getAnimFrame() % frames.length
+                : 0;
+
+        BufferedImage sprite = frames[frameIndex];
+
+        if (sprite == null) {
+            return;
+        }
+
+        // Lebar sprite mengikuti ukuran satu kotak, tinggi mengikuti rasio asli
+        int spriteWidth = (int) (destroyer.getWidth() * scaleX * 0.85);
+
+        int spriteHeight = (int) (
+                spriteWidth *
+                        ((double) sprite.getHeight() / sprite.getWidth())
+        );
+
+        g2.drawImage(
+                sprite,
+                footX - spriteWidth / 2,
+                footY - spriteHeight,
+                spriteWidth,
+                spriteHeight,
+                this
+        );
     }
 
     // Menggambar satu frame api dengan ukuran yang proporsional
@@ -572,6 +706,50 @@ public class GameView extends JPanel {
         }
 
         return frames;
+    }
+
+    // Memuat sprite destroyer. Nama file: Monster + Arah + Nomor,
+    // contoh MonsterFront1.png, MonsterLeft5.png.
+    // Jumlah frame per arah dideteksi otomatis (1, 2, 3, ... sampai file habis).
+    private BufferedImage[][] loadDestroyerFrames() {
+
+        // Urutan harus sama dengan DestroyerModel.Direction: UP, DOWN, LEFT, RIGHT
+        String[] directionNames = {"Back", "Front", "Left", "Right"};
+
+        BufferedImage[][] result = new BufferedImage[directionNames.length][];
+
+        for (int d = 0; d < directionNames.length; d++) {
+
+            List<BufferedImage> frames = new ArrayList<>();
+
+            for (int i = 1; i <= 20; i++) {
+
+                String path =
+                        "/assets/Monster" + directionNames[d] + i + ".png";
+
+                // Cek dulu tanpa memunculkan pesan error saat file habis
+                if (getClass().getResource(path) == null) {
+                    break;
+                }
+
+                BufferedImage image = loadImage(path);
+
+                if (image != null) {
+                    frames.add(image);
+                }
+            }
+
+            if (frames.isEmpty()) {
+                System.err.println(
+                        "Sprite destroyer arah " + directionNames[d]
+                                + " tidak ditemukan di /assets/"
+                );
+            }
+
+            result[d] = frames.toArray(new BufferedImage[0]);
+        }
+
+        return result;
     }
 
     // Memuat gambar dari resources

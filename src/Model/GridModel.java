@@ -31,6 +31,31 @@ public class GridModel {
         }
     }
 
+    // Menandai area bunker sebagai area terlindungi (tidak bisa dibakar)
+    public void protectArea(BunkerModel bunker) {
+
+        for (int row = bunker.getRow();
+             row < bunker.getRow() + bunker.getSizeInTiles();
+             row++) {
+
+            for (int col = bunker.getCol();
+                 col < bunker.getCol() + bunker.getSizeInTiles();
+                 col++) {
+
+                TileModel tile = getTile(row, col);
+
+                if (tile != null) {
+                    tile.setProtectedTile(true);
+                }
+            }
+        }
+    }
+
+    // Mengecek apakah koordinat berada di dalam grid
+    public boolean isInside(int row, int col) {
+        return row >= 0 && row < ROWS && col >= 0 && col < COLS;
+    }
+
     // Mengambil tile berdasarkan koordinat
     public TileModel getTile(int row, int col) {
 
