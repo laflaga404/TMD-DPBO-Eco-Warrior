@@ -5,6 +5,13 @@ import javax.swing.*;
 import javax.swing.table.TableModel;
 import java.awt.event.ActionListener;
 import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Color;
+import java.awt.Font;
+import javax.swing.BorderFactory;
+import javax.swing.JScrollBar;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 
 public class MainMenuView {
 
@@ -58,6 +65,8 @@ public class MainMenuView {
 
         // Memasukkan tampilan utama ke dalam background panel
         backgroundPanel.add(tampilan, BorderLayout.CENTER);
+
+        styleLeaderboard();
     }
 
 
@@ -194,4 +203,65 @@ public class MainMenuView {
         backgroundPanel.revalidate();
         backgroundPanel.repaint();
     }
+
+
+    private void styleLeaderboard() {
+
+        // Konfigurasi dasar tabel
+        leaderboard.setRowHeight(28);
+        leaderboard.setFont(new Font("Inter", Font.PLAIN, 13));
+
+        // Header tabel
+        leaderboard.getTableHeader().setPreferredSize(
+                new Dimension(0, 32)
+        );
+
+        leaderboard.getTableHeader().setFont(
+                new Font("Rajdhani", Font.BOLD, 14)
+        );
+
+        leaderboard.getTableHeader().setBackground(
+                new Color(32, 59, 44)
+        );
+
+        leaderboard.getTableHeader().setForeground(Color.WHITE);
+
+        // Menghilangkan garis grid default
+        leaderboard.setShowGrid(false);
+        leaderboard.setIntercellSpacing(new Dimension(0, 0));
+
+        // Warna selection
+        leaderboard.setSelectionBackground(
+                new Color(92, 125, 83)
+        );
+
+        leaderboard.setSelectionForeground(Color.WHITE);
+
+        // Background tabel
+        leaderboard.setBackground(
+                new Color(235, 239, 229)
+        );
+
+        // Jumlah baris yang terlihat: 6
+        leaderboard.setPreferredScrollableViewportSize(
+                new Dimension(750, 6 * 28)
+        );
+
+        // Pengaturan ScrollPane
+        scrollLeaderboard.setPreferredSize(
+                new Dimension(750, 205)
+        );
+
+        scrollLeaderboard.setVerticalScrollBarPolicy(
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_ALWAYS
+        );
+
+        scrollLeaderboard.setHorizontalScrollBarPolicy(
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        );
+
+        // Kecepatan scroll
+        scrollLeaderboard.getVerticalScrollBar().setUnitIncrement(20);
+    }
+
 }

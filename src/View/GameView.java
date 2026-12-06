@@ -1,3 +1,4 @@
+
 package View;
 
 import Model.BunkerModel;
@@ -18,69 +19,82 @@ import java.net.URL;
 
 public class GameView extends JPanel {
 
-    // Menyimpan gambar background permainan
+    // Konstanta ukuran bunker
+    private static final int BUNKER_SIZE_IN_TILES = 2;
+
+    // Background permainan
     private BufferedImage backgroundImage;
 
-    // Menyimpan referensi data grid 16x10 untuk digambar
+    // Grid permainan
     private GridModel gridModel;
 
-    // Menyimpan gambar kedua bunker
+    // Asset bunker
     private BufferedImage ecoBunkerImage;
     private BufferedImage destroyerBunkerImage;
 
-    // Menyimpan data posisi kedua bunker
+    // Model bunker
     private BunkerModel ecoBunker;
     private BunkerModel destroyerBunker;
 
-    // Constructor kosong (langsung memuat background bawaan)
+
+    // Constructor kosong
     public GameView() {
         this("/assets/MapBackground.png");
     }
 
-    // Constructor dengan parameter lokasi gambar background
+    // Constructor dengan parameter
     public GameView(String imagePath) {
 
-        // Agar panel ini bisa menerima input keyboard (seperti tombol SPACE)
         setFocusable(true);
-
-        // Warna cadangan jika gambar gagal dimuat
         setBackground(new Color(27, 67, 50));
 
-        // Membuat grid sementara agar garis 16x10 langsung terlihat saat dicoba
+        // Inisialisasi grid
         this.gridModel = new GridModel();
 
-        // Membuat posisi awal kedua bunker (2x2 kotak)
-        this.ecoBunker = new BunkerModel(4, 13, 2, "ECO_WARRIOR");
-        this.destroyerBunker = new BunkerModel(4, 1, 2, "DESTROYER");
+        // Eco Warrior: pojok kanan bawah
+        this.ecoBunker = new BunkerModel(
+                GridModel.ROWS - BUNKER_SIZE_IN_TILES,
+                GridModel.COLS - BUNKER_SIZE_IN_TILES,
+                BUNKER_SIZE_IN_TILES,
+                "ECO_WARRIOR"
+        );
 
-        // Memuat seluruh gambar asset dari folder resources
+        // Destroyer: pojok kiri atas
+        this.destroyerBunker = new BunkerModel(
+                0,
+                0,
+                BUNKER_SIZE_IN_TILES,
+                "DESTROYER"
+        );
+
+        // Memuat asset
         this.backgroundImage = loadImage(imagePath);
         this.ecoBunkerImage = loadImage("/assets/EcoBunker.png");
         this.destroyerBunkerImage = loadImage("/assets/DestroyerBunker.png");
     }
 
-    // Mengatur GridModel dari Presenter (sesuai konsep MVP)
+
+    // Mengatur GridModel dari Presenter
     public void setGridModel(GridModel gridModel) {
         this.gridModel = gridModel;
+        repaint();
     }
 
-    // Menggambar seluruh tampilan game ke layar
+
+    // Menggambar seluruh tampilan game
     @Override
     protected void paintComponent(Graphics g) {
 
-        // Menjalankan proses gambar bawaan JPanel
         super.paintComponent(g);
 
-        // Membuat salinan Graphics agar konfigurasi tidak merusak objek asli
         Graphics2D g2 = (Graphics2D) g.create();
 
-        // Mengatur kualitas scaling agar gambar tidak pecah
         g2.setRenderingHint(
                 RenderingHints.KEY_INTERPOLATION,
                 RenderingHints.VALUE_INTERPOLATION_BILINEAR
         );
 
-        // 1. Menggambar background jika berhasil dimuat
+        // Background
         if (backgroundImage != null) {
             g2.drawImage(
                     backgroundImage,
@@ -92,113 +106,202 @@ public class GameView extends JPanel {
             );
         }
 
-        // 2. Menggambar grid 16x10 di atas background
+        // Grid
         drawGrid(g2);
 
-        // 3. Menggambar kedua bunker di atas grid
+        // Bunker
         drawBunkers(g2);
 
-        // 4. Menggambar teks HUD (skor sementara)
+        // HUD
+        drawHud(g2);
+
+        // Petunjuk kontrol
         g2.setColor(Color.WHITE);
-        g2.setFont(new Font("Arial", Font.BOLD, 16));
-        g2.drawString("achievement: 0", 20, 30);
-        g2.drawString("destroyer: 0", 20, 55);
-        g2.drawString("fire: 0", 20, 80);
+        g2.setFont(new Font("Arial", Font.PLAIN, 12));
 
-        // Petunjuk sementara di bagian bawah layar
-        g2.drawString("Tekan SPACE untuk kembali ke menu", 20, getHeight() - 25);
+        g2.drawString(
+                "Tekan SPACE untuk kembali ke menu",
+                16,
+                getHeight() - 12
+        );
 
-        // Membersihkan objek Graphics
         g2.dispose();
     }
 
-    // Method khusus untuk menggambar kotak-kotak grid 16x10
+
+    // Menggambar HUD di bagian tengah atas
+    private void drawHud(Graphics2D g2) {
+
+        int panelWidth = 220;
+        int panelHeight = 86;
+
+        int x = Math.max(
+                12,
+                (getWidth() - panelWidth) / 2
+        );
+
+        int y = 12;
+
+        // Background transparan
+        g2.setColor(new Color(0, 0, 0, 170));
+
+        g2.fillRoundRect(
+                x,
+                y,
+                panelWidth,
+                panelHeight,
+                16,
+                16
+        );
+
+        // Judul
+        g2.setColor(Color.WHITE);
+        g2.setFont(new Font("Arial", Font.BOLD, 14));
+
+        g2.drawString(
+                "ECO WARRIOR",
+                x + 12,
+                y + 20
+        );
+
+        // Informasi skor sementara
+        g2.setFont(new Font("Arial", Font.PLAIN, 12));
+
+        g2.drawString("Achievement : 0", x + 12, y + 41);
+        g2.drawString("Destroyer    : 0", x + 12, y + 58);
+        g2.drawString("Fire              : 0", x + 12, y + 75);
+    }
+
+
+    // Menggambar grid 16x10
     private void drawGrid(Graphics2D g2) {
 
         if (gridModel == null) {
             return;
         }
 
-        // Menghitung ukuran lebar dan tinggi 1 kotak secara otomatis
-        double tileWidth = (double) getWidth() / gridModel.getCols();
-        double tileHeight = (double) getHeight() / gridModel.getRows();
+        double tileWidth =
+                (double) getWidth() / gridModel.getCols();
+
+        double tileHeight =
+                (double) getHeight() / gridModel.getRows();
 
         for (int row = 0; row < gridModel.getRows(); row++) {
+
             for (int col = 0; col < gridModel.getCols(); col++) {
 
                 int x = (int) (col * tileWidth);
                 int y = (int) (row * tileHeight);
+
                 int w = (int) Math.ceil(tileWidth);
                 int h = (int) Math.ceil(tileHeight);
 
                 TileModel tile = gridModel.getTile(row, col);
 
-                // Jika kotak sedang terbakar, beri warna merah transparan
+                // Tile terbakar
                 if (tile != null && tile.isBurning()) {
+
                     g2.setColor(new Color(255, 69, 0, 140));
                     g2.fillRect(x, y, w, h);
                 }
 
-                // Menggambar garis batas kotak (putih transparan tipis)
+                // Garis grid
                 g2.setColor(new Color(255, 255, 255, 60));
                 g2.drawRect(x, y, w, h);
             }
         }
     }
 
-    // Method khusus untuk menggambar kedua bunker sesuai posisi dan ukuran grid
+
+    // Menggambar kedua bunker
     private void drawBunkers(Graphics2D g2) {
 
         if (gridModel == null) {
             return;
         }
 
-        // Menghitung ukuran 1 kotak grid di layar
-        double tileWidth = (double) getWidth() / gridModel.getCols();
-        double tileHeight = (double) getHeight() / gridModel.getRows();
+        double tileWidth =
+                (double) getWidth() / gridModel.getCols();
 
-        // Menggambar Bunker Eco Warrior (kanan)
+        double tileHeight =
+                (double) getHeight() / gridModel.getRows();
+
+        // Eco Warrior
         if (ecoBunker != null && ecoBunkerImage != null) {
+
             int x = (int) (ecoBunker.getCol() * tileWidth);
             int y = (int) (ecoBunker.getRow() * tileHeight);
-            int w = (int) Math.ceil(ecoBunker.getSizeInTiles() * tileWidth);
-            int h = (int) Math.ceil(ecoBunker.getSizeInTiles() * tileHeight);
 
-            g2.drawImage(ecoBunkerImage, x, y, w, h, this);
+            int w = (int) Math.ceil(
+                    ecoBunker.getSizeInTiles() * tileWidth
+            );
+
+            int h = (int) Math.ceil(
+                    ecoBunker.getSizeInTiles() * tileHeight
+            );
+
+            g2.drawImage(
+                    ecoBunkerImage,
+                    x, y, w, h,
+                    this
+            );
         }
 
-        // Menggambar Bunker Destroyer (kiri)
+        // Destroyer
         if (destroyerBunker != null && destroyerBunkerImage != null) {
+
             int x = (int) (destroyerBunker.getCol() * tileWidth);
             int y = (int) (destroyerBunker.getRow() * tileHeight);
-            int w = (int) Math.ceil(destroyerBunker.getSizeInTiles() * tileWidth);
-            int h = (int) Math.ceil(destroyerBunker.getSizeInTiles() * tileHeight);
 
-            g2.drawImage(destroyerBunkerImage, x, y, w, h, this);
+            int w = (int) Math.ceil(
+                    destroyerBunker.getSizeInTiles() * tileWidth
+            );
+
+            int h = (int) Math.ceil(
+                    destroyerBunker.getSizeInTiles() * tileHeight
+            );
+
+            g2.drawImage(
+                    destroyerBunkerImage,
+                    x, y, w, h,
+                    this
+            );
         }
     }
 
-    // Method bantu untuk membaca gambar dari folder resources
+
+    // Memuat gambar dari folder resources
     private BufferedImage loadImage(String imagePath) {
 
         try {
+
             URL imageURL = getClass().getResource(imagePath);
 
             if (imageURL == null) {
-                System.err.println("Asset tidak ditemukan: " + imagePath);
+
+                System.err.println(
+                        "Asset tidak ditemukan: " + imagePath
+                );
+
                 return null;
             }
 
             return ImageIO.read(imageURL);
 
         } catch (IOException e) {
-            System.err.println("Gagal membaca asset: " + imagePath);
+
+            System.err.println(
+                    "Gagal membaca asset: " + imagePath
+            );
+
             e.printStackTrace();
+
             return null;
         }
     }
 
-    // Memasang listener keyboard pada panel game
+
+    // Memasang listener keyboard
     public void addGameKeyListener(KeyListener listener) {
         addKeyListener(listener);
     }
