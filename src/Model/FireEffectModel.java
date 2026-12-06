@@ -12,20 +12,22 @@ public class FireEffectModel {
         this.active = false;
     }
 
-    // Memulai animasi api
     public void start() {
-        currentFrame = 0;
-        active = true;
+
+        if (!active) {
+            currentFrame = 0;
+            active = true;
+        }
     }
 
-    // Menghentikan animasi api
     public void stop() {
+
         active = false;
         currentFrame = 0;
     }
 
-    // Berpindah ke frame berikutnya
     public void advanceFrame(int frameCount) {
+
         if (!active || frameCount <= 0) {
             return;
         }

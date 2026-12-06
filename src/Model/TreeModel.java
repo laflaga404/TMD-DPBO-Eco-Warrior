@@ -3,30 +3,32 @@ package Model;
 
 public class TreeModel {
 
-    // Status kondisi pohon
     public enum Status {
         ALIVE,
         BURNING,
         BURNED
     }
 
-    // Posisi pohon pada grid
+    // Durasi pembakaran pohon: 7 detik
+    public static final long BURN_DURATION_NANOS = 7_000_000_000L;
+
     private int row;
     private int col;
 
-    // Kondisi pohon
     private Status status;
+    private long burnStartedAtNanos;
 
     // Constructor kosong
     public TreeModel() {
         this(0, 0);
     }
 
-    // Constructor dengan posisi grid
+    // Constructor dengan posisi
     public TreeModel(int row, int col) {
         this.row = row;
         this.col = col;
         this.status = Status.ALIVE;
+        this.burnStartedAtNanos = 0L;
     }
 
     public int getRow() {
@@ -61,27 +63,59 @@ public class TreeModel {
         return status == Status.BURNED;
     }
 
-    // Pohon mulai terbakar
+    // Memulai pembakaran pohon
     public boolean ignite() {
+
         if (!isAlive()) {
             return false;
         }
 
         status = Status.BURNING;
+        burnStartedAtNanos = System.nanoTime();
+
         return true;
     }
 
-    // Pohon selesai terbakar
-    public void markBurned() {
-        status = Status.BURNED;
-    }
+    // Memadamkan pohon
+    public boolean extinguish() {
 
-    // Reset ketika permainan dimulai ulang
-    public void reset() {
+        if (!isBurning()) {
+            return false;
+        }
+
         status = Status.ALIVE;
+        burnStartedAtNanos = 0L;
+
+        return true;
     }
 
-    // Pohon tetap menghalangi tile selama belum habis terbakar
+    // Mengecek apakah waktu pembakaran telah habis
+    public boolean isBurnExpired() {
+
+        if (!isBurning()) {
+            return false;
+        }
+
+        long elapsed = System.nanoTime() - burnStartedAtNanos;
+
+        return elapsed >= BURN_DURATION_NANOS;
+    }
+
+    // Pohon habis terbakar
+    public void markBurned() {
+
+        status = Status.BURNED;
+        burnStartedAtNanos = 0L;
+    }
+
+    // Reset permainan
+    public void reset() {
+
+        status = Status.ALIVE;
+        burnStartedAtNanos = 0L;
+    }
+
+    // Collision hanya aktif selama pohon belum habis terbakar
     public boolean blocksTile() {
         return status != Status.BURNED;
     }

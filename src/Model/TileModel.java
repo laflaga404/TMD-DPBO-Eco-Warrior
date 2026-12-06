@@ -1,52 +1,121 @@
+
 package Model;
 
 public class TileModel {
 
-    // Posisi baris (0 sampai 9) dan kolom (0 sampai 15)
+    public enum Status {
+        NORMAL,
+        BURNING,
+        BURNED
+    }
+
+    // Durasi pembakaran rumput: 12 detik
+    public static final long BURN_DURATION_NANOS = 12_000_000_000L;
+
     private int row;
     private int col;
 
-    // Status apakah kotak terrain ini sedang terbakar api
-    private boolean burning;
+    private Status status;
+    private long burnStartedAtNanos;
 
     // Constructor kosong
     public TileModel() {
+        this(0, 0);
     }
 
-    // Constructor dengan parameter posisi baris dan kolom
+    // Constructor dengan posisi
     public TileModel(int row, int col) {
         this.row = row;
         this.col = col;
-        this.burning = false;
+        this.status = Status.NORMAL;
+        this.burnStartedAtNanos = 0L;
     }
 
-    // Mengambil indeks baris
     public int getRow() {
         return row;
     }
 
-    // Mengatur indeks baris
     public void setRow(int row) {
         this.row = row;
     }
 
-    // Mengambil indeks kolom
     public int getCol() {
         return col;
     }
 
-    // Mengatur indeks kolom
     public void setCol(int col) {
         this.col = col;
     }
 
-    // Mengecek apakah kotak sedang terbakar
-    public boolean isBurning() {
-        return burning;
+    public Status getStatus() {
+        return status;
     }
 
-    // Mengatur status terbakar pada kotak
+    public boolean isNormal() {
+        return status == Status.NORMAL;
+    }
+
+    public boolean isBurning() {
+        return status == Status.BURNING;
+    }
+
+    public boolean isBurned() {
+        return status == Status.BURNED;
+    }
+
+    // Memulai pembakaran tile
+    public boolean ignite() {
+        if (!isNormal()) {
+            return false;
+        }
+
+        status = Status.BURNING;
+        burnStartedAtNanos = System.nanoTime();
+
+        return true;
+    }
+
+    // Memadamkan api dan mengembalikan rumput menjadi normal
+    public boolean extinguish() {
+        if (!isBurning()) {
+            return false;
+        }
+
+        status = Status.NORMAL;
+        burnStartedAtNanos = 0L;
+
+        return true;
+    }
+
+    // Mengecek apakah waktu pembakaran sudah habis
+    public boolean isBurnExpired() {
+        if (!isBurning()) {
+            return false;
+        }
+
+        long elapsed = System.nanoTime() - burnStartedAtNanos;
+
+        return elapsed >= BURN_DURATION_NANOS;
+    }
+
+    // Mengubah tile menjadi gosong
+    public void markBurned() {
+        status = Status.BURNED;
+        burnStartedAtNanos = 0L;
+    }
+
+    // Reset tile ketika permainan dimulai ulang
+    public void reset() {
+        status = Status.NORMAL;
+        burnStartedAtNanos = 0L;
+    }
+
+    // Kompatibilitas dengan kode lama GridModel
     public void setBurning(boolean burning) {
-        this.burning = burning;
+        if (burning) {
+            ignite();
+        } else {
+            extinguish();
+        }
     }
 }
