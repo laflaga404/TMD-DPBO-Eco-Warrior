@@ -37,7 +37,16 @@ public class WaterShotModel extends GameObjectModel {
             double toY
     ) {
 
-        super(0, 0, GameConfigModel.WATER_SHOT_SIZE, GameConfigModel.WATER_SHOT_SIZE);
+        super(
+                0,
+                0,
+                (int) Math.round(
+                        GameConfigModel.WATER_SHOT_SIZE * GameConfigModel.TILE_SIZE
+                ),
+                (int) Math.round(
+                        GameConfigModel.WATER_SHOT_SIZE * GameConfigModel.TILE_SIZE
+                )
+        );
 
         this.speed = GameConfigModel.WATER_SHOT_SPEED_TILES_PER_SECOND
                 * GameConfigModel.TILE_SIZE;
