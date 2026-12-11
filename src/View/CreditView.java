@@ -104,6 +104,7 @@ The fire guy one : pinogames - itch.io
 Bunker : dogobongocat - itch.io
 Fire Effect : sheriffobo - itch.io
 Tree : ninjikin - itch.io
+Splash Effect: A small, smart potato - itch.io
 
 Special Thanks:
 Bu Rosa Ariani Sukamto as My Lecturer
